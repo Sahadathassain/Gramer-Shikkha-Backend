@@ -82,7 +82,11 @@ router.get("/", async (req, res) => {
   if (q.chapterId) filter.chapterId = q.chapterId;
   if (q.contentType) filter.contentType = q.contentType;
   const and = [];
-  if (q.subject) and.push({ $or: [{ subjectSlug: q.subject }, { subject: q.subject }] });
+  if (q.subject) {
+    // Lessons from before the rebuild have a subject name but no slug.
+    const known = (await listSubjects()).find((s) => s.slug === q.subject);
+    and.push({ $or: [{ subjectSlug: q.subject }, { subject: { $in: [q.subject, ...(known ? [known.name] : [])] } }] });
+  }
   if (q.search) and.push({ $or: ["title", "description", "chapter"].map((f) => ({ [f]: contains(q.search) })) });
   if (and.length) filter.$and = and;
   const result = await paginate(

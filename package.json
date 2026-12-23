@@ -10,7 +10,8 @@
     "set-admin": "node src/scripts/set-admin.js",
     "db:indexes": "node src/scripts/indexes.js",
     "dev:local": "node src/scripts/dev-local.js",
-    "migrate:report": "node src/scripts/migration-report.js"
+    "migrate:report": "node src/scripts/migration-report.js",
+    "migrate:old-data": "node src/scripts/migrate-old-data.js"
   },
   "dependencies": {
     "@vercel/functions": "^4.0.7",
