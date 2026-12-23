@@ -59,7 +59,7 @@ router.post("/", requireIdentity, async (req, res) => {
         verificationStatus: role === "teacher" ? "pending" : "verified",
       },
     },
-    { upsert: true, new: true, runValidators: true }
+    { upsert: true, returnDocument: "after", runValidators: true }
   );
   res.status(201).json({ success: true, message: "User profile created successfully", data: publicUser(user) });
 });

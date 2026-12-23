@@ -59,7 +59,7 @@ router.get("/users", async (req, res) => {
 router.patch("/users/:id/active", async (req, res) => {
   const { isActive } = z.object({ isActive: z.boolean() }).parse(req.body);
   assert(req.params.id !== req.dbUser.id, 400, "You cannot suspend your own account");
-  const user = await User.findByIdAndUpdate(req.params.id, { isActive }, { new: true }).select("-__v");
+  const user = await User.findByIdAndUpdate(req.params.id, { isActive }, { returnDocument: "after" }).select("-__v");
   assert(user, 404, "User not found");
   await audit(req, isActive ? "user.restore" : "user.suspend", user._id);
   res.json({ success: true, data: user });
@@ -71,7 +71,7 @@ router.get("/teachers/pending", async (req, res) => {
 });
 const review = (verificationStatus) => async (req, res) => {
   const { note } = z.object({ note: text(500).default("") }).parse(req.body ?? {});
-  const teacher = await User.findOneAndUpdate({ _id: req.params.id, role: "teacher" }, { verificationStatus }, { new: true }).select("-__v");
+  const teacher = await User.findOneAndUpdate({ _id: req.params.id, role: "teacher" }, { verificationStatus }, { returnDocument: "after" }).select("-__v");
   assert(teacher, 404, "Teacher not found");
   const approved = verificationStatus === "verified";
   await audit(req, approved ? "teacher.approve" : "teacher.reject", teacher._id, note);

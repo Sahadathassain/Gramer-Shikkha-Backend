@@ -31,7 +31,7 @@ async function findOrImportUser(identity, readLegacyProfile) {
         verificationStatus: role === "teacher" ? "pending" : "verified",
       },
     },
-    { upsert: true, new: true, runValidators: true }
+    { upsert: true, returnDocument: "after", runValidators: true }
   );
 }
 

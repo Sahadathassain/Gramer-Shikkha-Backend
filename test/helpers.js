@@ -30,7 +30,7 @@ export function setup(options = {}) {
   ctx.admin = () => ctx.as("admin1", { admin: true });
   ctx.join = async (uid, role, extra = {}) => {
     await ctx.as(uid).post("/api/users").send({ role }).expect(201);
-    return User.findOneAndUpdate({ firebaseUid: uid }, extra, { new: true });
+    return User.findOneAndUpdate({ firebaseUid: uid }, extra, { returnDocument: "after" });
   };
   ctx.lesson = async (extra = {}) => {
     const res = await ctx.admin().post("/api/lessons").send({

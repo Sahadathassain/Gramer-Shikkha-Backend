@@ -45,9 +45,9 @@ export default function parentsRouter({ limits }) {
       .populate("studentId", "name");
     assert(match?.studentId, 400, "This code is wrong or has expired");
     const key = { parentId: req.dbUser._id, studentId: match.studentId._id };
-    const link = await ParentLink.findOneAndUpdate(key, key, { upsert: true, new: true });
+    const link = await ParentLink.findOneAndUpdate(key, key, { upsert: true, returnDocument: "after" });
     await notify([match.studentId._id], {
-      type: "account", title: "একজন অভিভাবক যুক্ত হয়েছেন", body: `${req.dbUser.name} এখন তোমার পড়ার অগ্রগতি দেখতে পারবেন।`,
+      type: "account", title: "একজন অভিভাবক যুক্ত হয়েছেন", body: `${req.dbUser.name} এখন আপনার পড়ার অগ্রগতি দেখতে পারবেন।`,
       link: "/me", dedupeKey: `link:${link.id}`,
     });
     res.status(201).json({ success: true, data: { studentId: match.studentId._id, name: match.studentId.name } });

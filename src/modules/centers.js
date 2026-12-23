@@ -47,7 +47,7 @@ router.post("/", async (req, res) => {
   res.status(201).json({ success: true, data });
 });
 router.patch("/:id", async (req, res) => {
-  const data = await LearningCenter.findByIdAndUpdate(req.params.id, fields.parse(req.body), { new: true });
+  const data = await LearningCenter.findByIdAndUpdate(req.params.id, fields.parse(req.body), { returnDocument: "after" });
   assert(data, 404, "Learning center not found");
   await audit(req, "center.update", data._id);
   res.json({ success: true, data });

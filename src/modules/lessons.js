@@ -170,7 +170,7 @@ router.patch("/:id", requireVerifiedTeacher({ allowAdmin: true }), async (req, r
 const review = (from, to, message) => async (req, res) => {
   const { note } = z.object({ note: text(500).default("") }).parse(req.body ?? {});
   const lesson = await Lesson.findOneAndUpdate(
-    { _id: req.params.id, status: from }, { status: to, reviewNote: note }, { new: true }
+    { _id: req.params.id, status: from }, { status: to, reviewNote: note }, { returnDocument: "after" }
   ).populate("teacherId", "name email photoURL").select("-__v");
   if (!lesson) {
     assert(await Lesson.exists({ _id: req.params.id }), 404, "Lesson not found");

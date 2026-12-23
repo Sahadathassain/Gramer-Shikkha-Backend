@@ -67,7 +67,7 @@ router.patch("/subjects/:slug", async (req, res) => {
   // Partial() keeps defaults, so only apply what was actually sent.
   for (const key of Object.keys(changes)) if (!(key in req.body)) delete changes[key];
   await materialiseDefaults();
-  const subject = await Subject.findOneAndUpdate({ slug: req.params.slug }, changes, { new: true });
+  const subject = await Subject.findOneAndUpdate({ slug: req.params.slug }, changes, { returnDocument: "after" });
   assert(subject, 404, "Subject not found");
   res.json({ success: true, data: subject });
 });
@@ -78,7 +78,7 @@ router.post("/chapters", async (req, res) => {
 });
 router.patch("/chapters/:id", async (req, res) => {
   const changes = chapterSchema.pick({ title: true, order: true }).partial().parse(req.body);
-  const chapter = await Chapter.findByIdAndUpdate(req.params.id, changes, { new: true });
+  const chapter = await Chapter.findByIdAndUpdate(req.params.id, changes, { returnDocument: "after" });
   assert(chapter, 404, "Chapter not found");
   if (changes.title) await Lesson.updateMany({ chapterId: chapter._id }, { chapter: chapter.title });
   res.json({ success: true, data: chapter });

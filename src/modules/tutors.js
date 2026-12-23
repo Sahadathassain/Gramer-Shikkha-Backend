@@ -101,7 +101,7 @@ const review = (approved) => async (req, res) => {
     approved
       ? { verificationStatus: "verified", status: "published", verifiedAt: new Date(), adminNote: "" }
       : { verificationStatus: "rejected", status: "draft", verifiedAt: null, adminNote },
-    { new: true }
+    { returnDocument: "after" }
   ).select("-__v");
   if (!tutor) {
     assert(await TutorProfile.exists({ _id: req.params.id }), 404, "Tutor not found");

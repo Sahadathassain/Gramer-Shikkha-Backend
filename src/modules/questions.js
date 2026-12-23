@@ -95,7 +95,7 @@ router.patch("/:id/answer", requireVerifiedTeacher(), async (req, res) => {
   const question = await Question.findOneAndUpdate(
     { _id: req.params.id, status: "pending", isHidden: { $ne: true }, $or: [{ teacherId: me }, { teacherId: null }] },
     { teacherId: me, answer, answerAttachments: files.map(attachment), status: "answered", answeredAt: new Date() },
-    { new: true }
+    { returnDocument: "after" }
   ).populate(PEOPLE);
   if (!question) {
     const current = await Question.findById(req.params.id);

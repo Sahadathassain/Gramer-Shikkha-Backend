@@ -57,7 +57,7 @@ router.put("/lesson/:lessonId", requireVerifiedTeacher({ allowAdmin: true }), as
 
 const review = (status) => async (req, res) => {
   const { note } = z.object({ note: text(500).default("") }).parse(req.body ?? {});
-  const quiz = await Quiz.findOneAndUpdate({ _id: req.params.id, status: "pending" }, { status, reviewNote: note }, { new: true });
+  const quiz = await Quiz.findOneAndUpdate({ _id: req.params.id, status: "pending" }, { status, reviewNote: note }, { returnDocument: "after" });
   assert(quiz, 404, "Pending quiz not found");
   // A downloaded lesson carries its quiz, so devices must see a new version.
   if (status === "published") await Lesson.updateOne({ _id: quiz.lessonId }, { $inc: { version: 1 } });
