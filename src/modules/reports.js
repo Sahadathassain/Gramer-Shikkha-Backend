@@ -21,7 +21,7 @@ router.post("/", requireRole(), async (req, res) => {
   const target = await TARGETS[data.targetType].findById(data.targetId);
   const me = req.dbUser._id;
   const canSee = target && (data.targetType !== "question" || target.studentId.equals(me) ||
-    (req.role === "teacher" && (!target.teacherId || target.teacherId.equals(me))));
+    (req.role === "teacher" && req.dbUser.verificationStatus === "verified" && (!target.teacherId || target.teacherId.equals(me))));
   assert(canSee, 404, "Reported item not found");
   await Report.updateOne(
     { reporterId: me, targetType: data.targetType, targetId: data.targetId },

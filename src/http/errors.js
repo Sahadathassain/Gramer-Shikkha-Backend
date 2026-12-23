@@ -11,6 +11,9 @@ export const assert = (condition, status, message) => {
   if (!condition) throw new ApiError(status, message);
 };
 
+/** Someone edited the item between an admin opening it and deciding on it. */
+export const CHANGED = "This was changed after you opened it. Please look again.";
+
 export const notFound = (req, res) =>
   res.status(404).json({ success: false, message: "Route not found" });
 

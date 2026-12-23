@@ -13,7 +13,8 @@ npm test              # permissions, sync, files, community
 | Command | Purpose |
 |---|---|
 | `npm start` | Production server |
-| `npm run set-admin -- email [--remove]` | Grant or remove admin (Firebase custom claim) |
+| `npm run set-admin -- email [--remove]` or `-- --uid <uid>` | Grant or remove admin (Firebase custom claim) |
+| `npm run migrate:report` | Read-only comparison of old and new accounts |
 | `npm run db:indexes [-- --apply]` | Report, then create, missing indexes. Never drops any |
 
 `src/modules` has one file per feature (routes, validation and logic together), `src/models` the collections, `src/http` login checks and errors, `src/lib` shared helpers.

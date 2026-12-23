@@ -20,7 +20,7 @@ import scholarships from "./modules/scholarships.js";
 import tutors from "./modules/tutors.js";
 import users from "./modules/users.js";
 
-const DEFAULT_LIMITS = { requests: 600, linkAttempts: 10 };
+const DEFAULT_LIMITS = { requests: 600, linkAttempts: 10, uploads: 60, contacts: 30 };
 
 /** Builds the app without connecting or listening, so tests can use it directly. */
 export function createApp({ verifyToken, readLegacyProfile, clientUrls = [], trustProxy = 0, limits = {} }) {
@@ -43,7 +43,7 @@ export function createApp({ verifyToken, readLegacyProfile, clientUrls = [], tru
     message: { success: false, message: "Too many requests. Please wait a moment." },
   }));
   app.use("/api", authenticate({ verifyToken, readLegacyProfile }));
-  app.use("/api/files", files); // before the JSON parser: uploads are raw bytes
+  app.use("/api/files", files({ limits: limit })); // before the JSON parser: uploads are raw bytes
   app.use(express.json({ limit: "400kb" }));
 
   app.use("/api/users", users);
@@ -55,7 +55,7 @@ export function createApp({ verifyToken, readLegacyProfile, clientUrls = [], tru
   app.use("/api/questions", questions);
   app.use("/api/parents", parents({ limits: limit }));
   app.use("/api/scholarships", scholarships);
-  app.use("/api/tutors", tutors);
+  app.use("/api/tutors", tutors({ limits: limit }));
   app.use("/api/centers", centers);
   app.use("/api/notifications", notifications);
   app.use("/api/reports", reports);

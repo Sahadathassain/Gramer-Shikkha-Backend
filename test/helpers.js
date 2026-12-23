@@ -11,7 +11,7 @@ export const token = (uid, { admin = false } = {}) => `dev:${uid}:${uid}${admin 
 export function setup(options = {}) {
   const ctx = {};
   before(async () => {
-    ctx.mongo = await MongoMemoryServer.create();
+    ctx.mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } });
     await mongoose.connect(ctx.mongo.getUri());
     await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
     ctx.http = supertest(createApp({ verifyToken: verifyDevToken, limits: { requests: 100000 }, ...options }));

@@ -11,9 +11,10 @@ async function findOrImportUser(identity, readLegacyProfile) {
   let legacy = null;
   if (identity.admin) role = "admin";
   else if (readLegacyProfile) {
+    // Guessing here would let an old teacher be saved as a student for good, so ask to retry.
     legacy = await readLegacyProfile(identity.uid).catch((error) => {
       console.error("Legacy profile lookup failed:", error.message);
-      return null;
+      assert(false, 503, "Your account could not be loaded. Please try again.");
     });
     if (SELF_ROLES.includes(legacy?.role)) role = legacy.role;
   }
@@ -26,6 +27,7 @@ async function findOrImportUser(identity, readLegacyProfile) {
       $setOnInsert: {
         name: identity.name || String(legacy?.name || "").slice(0, 80) || "ব্যবহারকারী",
         email: identity.email,
+        emailVerified: identity.emailVerified,
         photoURL: identity.picture,
         role,
         verificationStatus: role === "teacher" ? "pending" : "verified",
@@ -49,8 +51,16 @@ export const authenticate = ({ verifyToken, readLegacyProfile }) => async (req, 
   const user = await findOrImportUser(req.identity, readLegacyProfile);
   if (user) {
     assert(user.isActive !== false, 403, "This account has been suspended");
+    const { email, emailVerified } = req.identity;
+    if (email && (user.email !== email.toLowerCase() || user.emailVerified !== emailVerified)) {
+      user.set({ email, emailVerified });
+      await User.updateOne({ _id: user._id }, { email, emailVerified });
+    }
     req.dbUser = user;
-    req.role = req.identity.admin ? "admin" : user.role;
+    // The Firebase claim is the only source of admin rights. A stored "admin" role without
+    // the claim (removed since, or edited in the database) gets the least access.
+    if (req.identity.admin) req.role = "admin";
+    else req.role = user.role === "admin" ? "student" : user.role;
   }
   next();
 };

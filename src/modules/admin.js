@@ -61,6 +61,8 @@ router.patch("/users/:id/active", async (req, res) => {
   assert(req.params.id !== req.dbUser.id, 400, "You cannot suspend your own account");
   const user = await User.findByIdAndUpdate(req.params.id, { isActive }, { returnDocument: "after" }).select("-__v");
   assert(user, 404, "User not found");
+  // After a suspension the tutor profile stays down until it is edited and reviewed again.
+  if (!isActive) await TutorProfile.updateMany({ userId: user._id }, { status: "suspended" });
   await audit(req, isActive ? "user.restore" : "user.suspend", user._id);
   res.json({ success: true, data: user });
 });
@@ -74,6 +76,7 @@ const review = (verificationStatus) => async (req, res) => {
   const teacher = await User.findOneAndUpdate({ _id: req.params.id, role: "teacher" }, { verificationStatus }, { returnDocument: "after" }).select("-__v");
   assert(teacher, 404, "Teacher not found");
   const approved = verificationStatus === "verified";
+  if (!approved) await TutorProfile.updateMany({ userId: teacher._id }, { status: "draft", verificationStatus: "pending", verifiedAt: null });
   await audit(req, approved ? "teacher.approve" : "teacher.reject", teacher._id, note);
   await notify([teacher._id], {
     type: "account", title: approved ? "আপনার শিক্ষক অ্যাকাউন্ট যাচাই হয়েছে" : "আপনার শিক্ষক অ্যাকাউন্ট অনুমোদিত হয়নি",

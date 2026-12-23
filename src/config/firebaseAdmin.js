@@ -29,10 +29,13 @@ const app = getApps()[0] ?? initializeApp({ credential: loadCredential() });
 export const adminAuth = getAuth(app);
 
 export const verifyFirebaseToken = async (token) => {
-  const decoded = await adminAuth.verifyIdToken(token);
+  let decoded = await adminAuth.verifyIdToken(token);
+  // Tokens last an hour. For admins also ask Firebase whether access was withdrawn since.
+  if (decoded.admin === true) decoded = await adminAuth.verifyIdToken(token, true);
   return {
     uid: decoded.uid,
     email: decoded.email || "",
+    emailVerified: decoded.email_verified === true,
     name: decoded.name || "",
     picture: decoded.picture || "",
     admin: decoded.admin === true,

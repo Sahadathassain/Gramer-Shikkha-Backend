@@ -6,10 +6,11 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test test/*.test.js",
+    "test": "node --test --test-concurrency=2 test/*.test.js",
     "set-admin": "node src/scripts/set-admin.js",
     "db:indexes": "node src/scripts/indexes.js",
-    "dev:local": "node src/scripts/dev-local.js"
+    "dev:local": "node src/scripts/dev-local.js",
+    "migrate:report": "node src/scripts/migration-report.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

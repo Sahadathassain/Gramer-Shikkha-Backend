@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { assert } from "./errors.js";
 
@@ -22,6 +23,12 @@ export const pageQuery = {
   page: z.coerce.number().int().min(1).catch(1),
   limit: z.coerce.number().int().min(1).max(100).catch(20),
 };
+
+/** Limits one signed-in person, wherever they connect from. */
+export const perPerson = (limit, minutes, message = "Too many requests. Please wait a moment.") => rateLimit({
+  windowMs: minutes * 60 * 1000, limit, keyGenerator: (req) => req.dbUser.id,
+  standardHeaders: true, legacyHeaders: false, message: { success: false, message },
+});
 
 /** Rejects malformed :id parameters before any handler runs. */
 export const checkIds = (router, ...names) => {

@@ -22,6 +22,9 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
 
+    // Whether Firebase confirmed that this person owns the address.
+    emailVerified: { type: Boolean, default: false },
+
     photoURL: {
       type: String,
       default: "",

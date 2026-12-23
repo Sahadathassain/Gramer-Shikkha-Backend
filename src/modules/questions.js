@@ -18,11 +18,14 @@ const createSchema = z.object({
   fileIds: z.array(objectId).max(3).default([]),
   clientId: text(64).optional(),
 });
+/** Also counts questions written offline, so a script cannot flood the teachers. */
+const DAILY_QUESTIONS = 30;
 const attachment = (f) => ({ fileId: f._id, kind: f.kind, mime: f.mime });
 
 // Students are minors: teachers see a first name and class, never contact details.
 const present = (doc, { forStaff = false } = {}) => {
   const { __v, clientId, studentId, ...q } = doc.toObject();
+  if (q.isHidden) Object.assign(q, { answer: "", answerAttachments: [] });
   const student = studentId?.name
     ? { _id: studentId._id, name: studentId.name.trim().split(/\s+/)[0] }
     : studentId;
@@ -36,6 +39,8 @@ export async function createQuestion(student, input) {
     const existing = await Question.findOne({ studentId: student._id, clientId: data.clientId });
     if (existing) return existing;
   }
+  const today = await Question.countDocuments({ studentId: student._id, createdAt: { $gt: new Date(Date.now() - 86400000) } });
+  assert(today < DAILY_QUESTIONS, 429, "You have asked many questions today. Please try again tomorrow.");
   if (data.teacherId) {
     const teacher = await User.exists({
       _id: data.teacherId, role: "teacher", verificationStatus: "verified", isActive: { $ne: false },

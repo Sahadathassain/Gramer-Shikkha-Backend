@@ -5,7 +5,7 @@ import Chapter from "../models/Chapter.js";
 import Quiz from "../models/Quiz.js";
 import User from "../models/User.js";
 import { requireRole, requireVerifiedTeacher } from "../http/auth.js";
-import { assert } from "../http/errors.js";
+import { assert, CHANGED } from "../http/errors.js";
 import { checkIds, classLevel, contains, httpUrl, objectId, pageQuery, paginate, requiredText, text } from "../http/helpers.js";
 import { audit } from "../lib/audit.js";
 import { notify } from "../lib/notify.js";
@@ -168,12 +168,14 @@ router.patch("/:id", requireVerifiedTeacher({ allowAdmin: true }), async (req, r
 });
 
 const review = (from, to, message) => async (req, res) => {
-  const { note } = z.object({ note: text(500).default("") }).parse(req.body ?? {});
+  const { note, version } = z.object({ note: text(500).default(""), version: z.number().int().optional() }).parse(req.body ?? {});
   const lesson = await Lesson.findOneAndUpdate(
-    { _id: req.params.id, status: from }, { status: to, reviewNote: note }, { returnDocument: "after" }
+    { _id: req.params.id, status: from, ...(version && { version }) }, { status: to, reviewNote: note }, { returnDocument: "after" }
   ).populate("teacherId", "name email photoURL").select("-__v");
   if (!lesson) {
-    assert(await Lesson.exists({ _id: req.params.id }), 404, "Lesson not found");
+    const current = await Lesson.findById(req.params.id);
+    assert(current, 404, "Lesson not found");
+    assert(!version || current.version === version, 409, CHANGED);
     assert(false, 400, `Only ${from} lessons can be changed this way`);
   }
   await audit(req, `lesson.${to}`, lesson._id, note);

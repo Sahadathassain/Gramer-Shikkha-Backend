@@ -1,12 +1,11 @@
 import { createHash, randomInt } from "node:crypto";
 import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import LinkCode from "../models/LinkCode.js";
 import ParentLink from "../models/ParentLink.js";
 import { requireRole } from "../http/auth.js";
 import { assert } from "../http/errors.js";
-import { checkIds, requiredText } from "../http/helpers.js";
+import { checkIds, perPerson, requiredText } from "../http/helpers.js";
 import { notify } from "../lib/notify.js";
 import { summarise } from "./progress.js";
 
@@ -33,11 +32,7 @@ export default function parentsRouter({ limits }) {
     res.json({ success: true, data: links.filter((l) => l.parentId).map((l) => ({ _id: l._id, name: l.parentId.name })) });
   });
 
-  const attempts = rateLimit({
-    windowMs: 15 * 60 * 1000, limit: limits.linkAttempts, keyGenerator: (req) => req.dbUser.id,
-    standardHeaders: true, legacyHeaders: false,
-    message: { success: false, message: "Too many attempts. Please wait 15 minutes." },
-  });
+  const attempts = perPerson(limits.linkAttempts, 15, "Too many attempts. Please wait 15 minutes.");
   router.post("/link", requireRole("parent"), attempts, async (req, res) => {
     const { code } = z.object({ code: requiredText(20) }).parse(req.body);
     const normalised = code.toUpperCase().replace(/[^A-Z0-9]/g, "");

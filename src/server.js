@@ -10,7 +10,7 @@ async function loadAuth() {
     return { verifyToken: verifyDevToken };
   }
   const { verifyFirebaseToken, readLegacyProfile } = await import("./config/firebaseAdmin.js");
-  return { verifyToken: verifyFirebaseToken, readLegacyProfile };
+  return { verifyToken: verifyFirebaseToken, readLegacyProfile: env.legacyImport ? readLegacyProfile : undefined };
 }
 
 try {

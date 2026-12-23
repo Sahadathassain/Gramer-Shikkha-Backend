@@ -9,6 +9,7 @@ export const verifyDevToken = async (token) => {
   return {
     uid: id,
     email: `${id}@example.test`,
+    emailVerified: true,
     name: decodeURIComponent(name),
     picture: "",
     admin: flag === "admin",

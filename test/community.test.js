@@ -103,7 +103,7 @@ test("admins manage scholarships; expired ones are hidden; reminders arrive once
 });
 
 test("tutor contact details stay private and rejected profiles can be resubmitted", async () => {
-  await ctx.join("t", "teacher");
+  await ctx.join("t", "teacher", { verificationStatus: "verified" });
   await ctx.join("s", "student");
   const tutor = (await ctx.as("t").post("/api/tutors").send({
     name: "Karim", district: "Tangail", phone: "01700", address: "House 1", gender: "female", verificationStatus: "verified",

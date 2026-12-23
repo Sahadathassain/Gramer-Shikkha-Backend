@@ -7,7 +7,7 @@ import { MongoMemoryServer } from "mongodb-memory-server-core";
 
 process.env.NODE_ENV = "development";
 process.env.DEV_AUTH = "true";
-const mongo = await MongoMemoryServer.create();
+const mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } });
 process.env.MONGODB_URI = mongo.getUri("gramer-shikkha-dev"); // always the temporary database, whatever .env says
 await import("../server.js");
 const { seedSampleData } = await import("./sampleData.js");

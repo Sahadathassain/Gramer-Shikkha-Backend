@@ -176,8 +176,8 @@ syncRouter.post("/", requireRole("student"), async (req, res) => {
       const data = await run({ user: req.dbUser, payload, clientId: item.clientId, at: clampTime(item.at) });
       results.push({ clientId: item.clientId, ok: true, data });
     } catch (error) {
-      const permanent = error instanceof z.ZodError || (error instanceof ApiError && error.status < 500);
-      if (!permanent) console.error("Sync item failed:", error);
+      const permanent = error instanceof z.ZodError || (error instanceof ApiError && error.status < 500 && error.status !== 429);
+      if (!permanent && error.status !== 429) console.error("Sync item failed:", error);
       // retry:false tells the device that sending this item again cannot succeed.
       results.push({ clientId: item.clientId, ok: false, retry: !permanent, message: permanent ? error.message : "Temporary error" });
     }

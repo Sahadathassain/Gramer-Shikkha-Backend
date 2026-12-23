@@ -42,7 +42,7 @@ router.get("/me", requireRole(), (req, res) => {
 // Idempotent: returns the existing profile when there is one.
 router.post("/", requireIdentity, async (req, res) => {
   const { role, ...fields } = createSchema.parse(req.body ?? {});
-  const { uid, email, name, picture } = req.identity;
+  const { uid, email, emailVerified, name, picture } = req.identity;
   if (req.dbUser) {
     assert(req.role === role, 409, "Your account already has a different role");
     return res.json({ success: true, message: "User profile already exists", data: publicUser(req.dbUser) });
@@ -55,6 +55,7 @@ router.post("/", requireIdentity, async (req, res) => {
         ...fields,
         name: fields.name || name || "ব্যবহারকারী",
         email, // from the verified token, never from the request
+        emailVerified,
         role,
         verificationStatus: role === "teacher" ? "pending" : "verified",
       },

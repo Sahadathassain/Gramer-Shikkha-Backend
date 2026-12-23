@@ -8,10 +8,19 @@ const devAuth = process.env.DEV_AUTH === "true";
 if (isProduction && devAuth) {
   throw new Error("DEV_AUTH must never be enabled in production");
 }
+// With this variable set, Firebase accepts tokens nobody signed.
+if (isProduction && process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+  throw new Error("FIREBASE_AUTH_EMULATOR_HOST must never be set in production");
+}
+if (isProduction && !process.env.CLIENT_URL) {
+  throw new Error("CLIENT_URL is missing: set it to the website address");
+}
 
 export const env = {
   isProduction,
   devAuth,
+  // Reads accounts from the old Firestore collection. Set to "off" once everyone has moved.
+  legacyImport: process.env.LEGACY_IMPORT !== "off",
   port: Number(process.env.PORT) || 5000,
   mongoUri: process.env.MONGODB_URI,
   clientUrls: (process.env.CLIENT_URL || "http://localhost:5173")

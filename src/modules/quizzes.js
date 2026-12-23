@@ -3,7 +3,7 @@ import { z } from "zod";
 import Quiz from "../models/Quiz.js";
 import Lesson from "../models/Lesson.js";
 import { requireRole, requireVerifiedTeacher } from "../http/auth.js";
-import { assert } from "../http/errors.js";
+import { assert, CHANGED } from "../http/errors.js";
 import { checkIds, objectId, requiredText, text } from "../http/helpers.js";
 import { audit } from "../lib/audit.js";
 import { notify } from "../lib/notify.js";
@@ -56,8 +56,9 @@ router.put("/lesson/:lessonId", requireVerifiedTeacher({ allowAdmin: true }), as
 });
 
 const review = (status) => async (req, res) => {
-  const { note } = z.object({ note: text(500).default("") }).parse(req.body ?? {});
-  const quiz = await Quiz.findOneAndUpdate({ _id: req.params.id, status: "pending" }, { status, reviewNote: note }, { returnDocument: "after" });
+  const { note, version } = z.object({ note: text(500).default(""), version: z.number().int().optional() }).parse(req.body ?? {});
+  const quiz = await Quiz.findOneAndUpdate({ _id: req.params.id, status: "pending", ...(version && { version }) }, { status, reviewNote: note }, { returnDocument: "after" });
+  if (!quiz) assert(!version || !(await Quiz.exists({ _id: req.params.id, status: "pending" })), 409, CHANGED);
   assert(quiz, 404, "Pending quiz not found");
   // A downloaded lesson carries its quiz, so devices must see a new version.
   if (status === "published") await Lesson.updateOne({ _id: quiz.lessonId }, { $inc: { version: 1 } });
