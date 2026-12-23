@@ -144,6 +144,9 @@ const tutorProfileSchema = new mongoose.Schema(
       trim: true,
     },
 
+    gender: { type: String, enum: ["", "female", "male"], default: "" },
+    supportType: { type: String, enum: ["free", "paid", "both"], default: "paid" },
+
     // Verification
     verificationStatus: {
       type: String,

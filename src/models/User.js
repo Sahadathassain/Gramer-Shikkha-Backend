@@ -17,7 +17,7 @@ const userSchema = new mongoose.Schema(
 
     email: {
       type: String,
-      required: true,
+      default: "",
       lowercase: true,
       trim: true,
     },
@@ -37,6 +37,10 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+
+    classLevel: { type: Number, min: 1, max: 12, default: null },
+    upazila: { type: String, default: "" },
+    isActive: { type: Boolean, default: true },
 
     district: {
       type: String,
@@ -86,6 +90,8 @@ const userSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+userSchema.index({ role: 1, verificationStatus: 1, createdAt: -1 });
 
 const User = mongoose.model("User", userSchema);
 

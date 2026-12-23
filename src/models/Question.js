@@ -54,6 +54,14 @@ const questionSchema = new mongoose.Schema(
       index: true,
     },
 
+    chapter: { type: String, default: "", trim: true },
+    lessonId: { type: mongoose.Schema.Types.ObjectId, ref: "Lesson", default: null },
+    attachments: [{ _id: false, fileId: mongoose.Schema.Types.ObjectId, kind: String, mime: String }],
+    answerAttachments: [{ _id: false, fileId: mongoose.Schema.Types.ObjectId, kind: String, mime: String }],
+    isHidden: { type: Boolean, default: false },
+    // Set by the device, so a question sent twice after reconnecting is stored once.
+    clientId: { type: String },
+
     // কখন উত্তর দেওয়া হয়েছে
     answeredAt: {
       type: Date,
@@ -63,6 +71,12 @@ const questionSchema = new mongoose.Schema(
   {
     timestamps: true,
   }
+);
+
+questionSchema.index({ status: 1, teacherId: 1, createdAt: 1 });
+questionSchema.index(
+  { studentId: 1, clientId: 1 },
+  { unique: true, partialFilterExpression: { clientId: { $type: "string" } } }
 );
 
 const Question = mongoose.model(

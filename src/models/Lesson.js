@@ -74,6 +74,28 @@ const lessonSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Written lesson text. Also the lightest format to study offline.
+    body: { type: String, default: "" },
+    subjectSlug: { type: String, default: "" },
+    chapterId: { type: mongoose.Schema.Types.ObjectId, ref: "Chapter", default: null },
+    files: {
+      type: [
+        {
+          _id: false,
+          fileId: { type: mongoose.Schema.Types.ObjectId, ref: "File", required: true },
+          kind: String,
+          mime: String,
+          bytes: Number,
+          sha256: String,
+        },
+      ],
+      default: [],
+    },
+    totalBytes: { type: Number, default: 0 },
+    // Raised when content changes, so downloaded copies know they are outdated.
+    version: { type: Number, default: 1 },
+    reviewNote: { type: String, default: "" },
+
     status: {
       type: String,
       enum: ["draft", "pending", "published", "rejected"],
@@ -94,6 +116,9 @@ const lessonSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+lessonSchema.index({ status: 1, classLevel: 1, subjectSlug: 1, createdAt: -1 });
+lessonSchema.index({ teacherId: 1, createdAt: -1 });
 
 const Lesson = mongoose.model("Lesson", lessonSchema);
 

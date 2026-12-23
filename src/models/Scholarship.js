@@ -97,6 +97,12 @@ const scholarshipSchema = new mongoose.Schema(
       default: "draft",
     },
 
+    applicationMethod: { type: String, default: "", trim: true },
+    // Where an administrator confirmed the details.
+    sourceUrl: { type: String, default: "", trim: true },
+    verificationStatus: { type: String, enum: ["unverified", "verified"], default: "unverified" },
+    verifiedAt: { type: Date, default: null },
+
     isFeatured: {
       type: Boolean,
       default: false,
@@ -112,6 +118,8 @@ const scholarshipSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+scholarshipSchema.index({ status: 1, deadline: 1 });
 
 const Scholarship = mongoose.model(
   "Scholarship",
