@@ -13,6 +13,7 @@
     "migrate:report": "node src/scripts/migration-report.js"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.7",
     "cors": "^2.8.5",
     "dotenv": "^17.2.2",
     "express": "^5.1.0",
@@ -32,6 +33,6 @@
     }
   },
   "engines": {
-    "node": ">=20.19"
+    "node": "24.x"
   }
 }

@@ -2,16 +2,7 @@ import mongoose from "mongoose";
 import { createApp } from "./app.js";
 import { connectDB } from "./config/db.js";
 import { env } from "./config/env.js";
-
-async function loadAuth() {
-  if (env.devAuth) {
-    console.warn("DEV_AUTH is on: anyone who can reach this server can log in as anyone.");
-    const { verifyDevToken } = await import("./config/devAuth.js");
-    return { verifyToken: verifyDevToken };
-  }
-  const { verifyFirebaseToken, readLegacyProfile } = await import("./config/firebaseAdmin.js");
-  return { verifyToken: verifyFirebaseToken, readLegacyProfile: env.legacyImport ? readLegacyProfile : undefined };
-}
+import { loadAuth } from "./config/loadAuth.js";
 
 try {
   const auth = await loadAuth();

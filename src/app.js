@@ -22,8 +22,11 @@ import users from "./modules/users.js";
 
 const DEFAULT_LIMITS = { requests: 600, linkAttempts: 10, uploads: 60, contacts: 30 };
 
-/** Builds the app without connecting or listening, so tests can use it directly. */
-export function createApp({ verifyToken, readLegacyProfile, clientUrls = [], trustProxy = 0, limits = {} }) {
+/**
+ * Builds the app without listening, so tests can use it directly. When `connect` is given,
+ * it is awaited before each API request; otherwise the database must already be connected.
+ */
+export function createApp({ connect, verifyToken, readLegacyProfile, clientUrls = [], trustProxy = 0, limits = {} }) {
   const limit = { ...DEFAULT_LIMITS, ...limits };
   const app = express();
   app.disable("x-powered-by");
@@ -32,8 +35,15 @@ export function createApp({ verifyToken, readLegacyProfile, clientUrls = [], tru
   app.use(cors({ origin: clientUrls, exposedHeaders: ["Content-Range", "Accept-Ranges", "Content-Length", "ETag"], maxAge: 86400 }));
 
   app.get("/", (req, res) => res.json({ success: true, message: "Gramer Shikkha API is running" }));
-  app.get("/api/health", (req, res) => {
-    const ready = mongoose.connection.readyState === 1;
+  if (connect) {
+    app.use("/api", (req, res, next) => connect().then(() => next(), (error) => {
+      console.error("Database connection failed:", error.message);
+      res.status(503).json({ success: false, message: "Database unavailable" });
+    }));
+  }
+  app.get("/api/health", async (req, res) => {
+    const ready = mongoose.connection.readyState === 1 &&
+      await mongoose.connection.db.command({ ping: 1 }, { timeoutMS: 5000 }).then(() => true, () => false);
     res.status(ready ? 200 : 503).json({ success: ready, message: ready ? "API is healthy" : "Database unavailable" });
   });
 

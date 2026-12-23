@@ -3,10 +3,11 @@ import { z } from "zod";
 import File from "../models/File.js";
 import Lesson from "../models/Lesson.js";
 import Question from "../models/Question.js";
+import UploadPart from "../models/UploadPart.js";
 import { requireRole } from "../http/auth.js";
 import { assert } from "../http/errors.js";
 import { checkIds, perPerson } from "../http/helpers.js";
-import { detectType, LIMITS, MAX_UPLOAD } from "../lib/fileTypes.js";
+import { detectType, LIMITS, MAX_UPLOAD, PART } from "../lib/fileTypes.js";
 import { openFile, saveFile } from "../lib/storage.js";
 
 /**
@@ -25,6 +26,28 @@ export async function ownedFiles(ids, { user, isAdmin = false, purpose, parentId
 }
 export const attachFiles = (files, parentId) =>
   File.updateMany({ _id: { $in: files.map((f) => f._id) } }, { parentId });
+
+const mayUpload = [
+  requireRole("student", "teacher", "admin"),
+  (req, res, next) => {
+    const { purpose } = z.object({ purpose: z.enum(["lesson", "question"]) }).parse(req.query);
+    const verified = req.role === "admin" || req.dbUser.verificationStatus === "verified";
+    assert(verified && (purpose === "question" || req.role !== "student"), 403, "You cannot upload this file");
+    req.purpose = purpose;
+    next();
+  },
+];
+const maxParts = (purpose) => Math.ceil(MAX_UPLOAD[purpose] / PART);
+
+/** Puts the parts of a finished upload back together. */
+async function joinParts(req) {
+  const { upload, parts } = z.object({ upload: z.uuid(), parts: z.coerce.number().int().min(1).max(maxParts(req.purpose)) }).parse(req.query);
+  const mine = { ownerId: req.dbUser._id, uploadId: upload };
+  const found = await UploadPart.find(mine).sort({ index: 1 });
+  assert(found.length === parts && found.every((p, i) => p.index === i), 400, "Part of the file is missing. Please upload it again.");
+  req.body = Buffer.concat(found.map((p) => p.data));
+  await UploadPart.deleteMany(mine);
+}
 
 async function canRead(file, req) {
   if (req.role === "admin") return true;
@@ -53,19 +76,33 @@ export default function filesRouter({ limits }) {
     question: express.raw({ type: () => true, limit: MAX_UPLOAD.question }),
   };
 
+  // Large files: send the parts here, then POST /api/files?purpose=…&upload=<uuid>&parts=<count>
+  router.put(
+    "/parts/:upload/:index",
+    mayUpload,
+    perPerson(limits.uploads * maxParts("lesson"), 60, "Too many uploads. Please wait an hour."),
+    express.raw({ type: () => true, limit: PART }),
+    async (req, res) => {
+      const { upload, index } = z.object({
+        upload: z.uuid(), index: z.coerce.number().int().min(0).max(maxParts(req.purpose) - 1),
+      }).parse(req.params);
+      assert(Buffer.isBuffer(req.body) && req.body.length, 400, "The file is empty");
+      const key = { ownerId: req.dbUser._id, uploadId: upload, index };
+      const others = await UploadPart.countDocuments({ ownerId: req.dbUser._id, uploadId: { $ne: upload } });
+      assert(others < maxParts("lesson"), 429, "Too many unfinished uploads. Please wait an hour.");
+      await UploadPart.updateOne(key, { data: req.body, createdAt: new Date() }, { upsert: true });
+      res.json({ success: true });
+    }
+  );
+
   // The request body is the file itself: POST /api/files?purpose=lesson&name=notes.pdf
   router.post(
     "/",
-    requireRole("student", "teacher", "admin"),
+    mayUpload,
     perPerson(limits.uploads, 60, "Too many uploads. Please wait an hour."),
-    (req, res, next) => {
-      const { purpose } = z.object({ purpose: z.enum(["lesson", "question"]) }).parse(req.query);
-      const verified = req.role === "admin" || req.dbUser.verificationStatus === "verified";
-      assert(verified && (purpose === "question" || req.role !== "student"), 403, "You cannot upload this file");
-      req.purpose = purpose;
-      rawBody[purpose](req, res, next);
-    },
+    (req, res, next) => rawBody[req.purpose](req, res, next),
     async (req, res) => {
+      if (req.query.upload) await joinParts(req);
       assert(Buffer.isBuffer(req.body) && req.body.length, 400, "The file is empty");
       let type = detectType(req.body);
       // Browser voice recordings use the same containers as video.

@@ -1,3 +1,6 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import UploadPart from "../src/models/UploadPart.js";
+import { PART } from "../src/lib/fileTypes.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Progress from "../src/models/Progress.js";
@@ -77,6 +80,33 @@ test("uploads are checked by content, purpose and owner", async () => {
   await ctx.as("t2").post("/api/lessons").send({
     title: "x", classLevel: 7, subject: "math", contentType: "pdf", fileIds: [file._id],
   }).expect(403);
+});
+
+test("a large file sent in parts is stored whole, and only for its owner", async () => {
+  await ctx.join("s", "student");
+  await ctx.join("t", "teacher", { verificationStatus: "verified" });
+  await ctx.join("t2", "teacher", { verificationStatus: "verified" });
+  const file = Buffer.concat([Buffer.from("%PDF-1.4\n"), randomBytes(PART * 2 + 1234)]);
+  const id = randomUUID();
+  const part = (who, i, body = file.subarray(i * PART, (i + 1) * PART), purpose = "lesson") =>
+    ctx.as(who).put(`/api/files/parts/${id}/${i}?purpose=${purpose}`).set("Content-Type", "application/octet-stream").send(body);
+  const finish = (who, parts = 3) => ctx.as(who).post(`/api/files?purpose=lesson&name=big.pdf&upload=${id}&parts=${parts}`);
+  await part("s", 0, PDF).expect(403);
+  await part("t", 25, PDF).expect(400);
+  await part("t", 0, Buffer.alloc(PART + 1)).expect(413);
+  await part("t", 2).expect(200); // any order, and a repeated part replaces the first try
+  await part("t", 0).expect(200);
+  await part("t", 0).expect(200);
+  await finish("t").expect(400); // one part is missing
+  await part("t", 1).expect(200);
+  await finish("t2").expect(400); // someone else's parts
+  const saved = (await finish("t").expect(201)).body.data;
+  assert.equal(saved.bytes, file.length);
+  const back = await ctx.as("t").get(`/api/files/${saved._id}`).buffer(true).parse((res, done) => {
+    const all = []; res.on("data", (c) => all.push(c)).on("end", () => done(null, Buffer.concat(all)));
+  }).expect(200);
+  assert.ok(back.body.equals(file));
+  assert.equal(await UploadPart.countDocuments(), 0);
 });
 
 test("syncing the same items again changes nothing", async () => {

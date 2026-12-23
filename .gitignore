@@ -6,3 +6,4 @@ serviceAccountKey.json
 uploads/
 *.log
 coverage/
+.vercel

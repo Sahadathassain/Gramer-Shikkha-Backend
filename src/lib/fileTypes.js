@@ -22,4 +22,6 @@ export const LIMITS = {
   lesson: { pdf: 20 * MB, audio: 15 * MB, video: 50 * MB, image: 3 * MB },
   question: { pdf: 5 * MB, audio: 4 * MB, image: 3 * MB },
 };
+/** Larger files arrive in parts of this size: some hosts refuse request bodies over 4.5 MB. */
+export const PART = 2 * MB;
 export const MAX_UPLOAD = { lesson: 50 * MB, question: 5 * MB };

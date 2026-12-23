@@ -2,7 +2,9 @@ import dotenv from "dotenv";
 
 dotenv.config({ quiet: true });
 
-const isProduction = process.env.NODE_ENV === "production";
+// Everything on Vercel is on the internet, previews included, so the strict checks always apply.
+const onVercel = Boolean(process.env.VERCEL);
+const isProduction = process.env.NODE_ENV === "production" || onVercel;
 const devAuth = process.env.DEV_AUTH === "true";
 
 if (isProduction && devAuth) {
@@ -27,6 +29,6 @@ export const env = {
     .split(",")
     .map((url) => url.trim().replace(/\/$/, ""))
     .filter(Boolean),
-  // Number of reverse proxies in front of the API (1 on Render, Railway, etc.)
-  trustProxy: Number(process.env.TRUST_PROXY) || 0,
+  // Number of reverse proxies in front of the API (1 on Vercel, Render, Railway, etc.)
+  trustProxy: Number(process.env.TRUST_PROXY || (onVercel ? 1 : 0)),
 };
